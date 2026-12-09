@@ -1,0 +1,136 @@
+{
+  "placeholderImages": [
+    {
+      "id": "hero-image",
+      "description": "A luxury hotel room in Kolkata.",
+      "imageUrl": "/images/demo-rooms/luxury-hotel-room.jpg",
+      "imageHint": "luxury hotel room"
+    },
+    {
+      "id": "property-1",
+      "description": "A clean furnished private rental bedroom with wooden wardrobe and study desk.",
+      "imageUrl": "/images/demo-rooms/deluxe-single-room.jpg",
+      "imageHint": "furnished single room"
+    },
+    {
+      "id": "property-2",
+      "description": "A cozy boutique hotel room with warm ambient lighting.",
+      "imageUrl": "/images/demo-rooms/boutique-hotel-suite.jpg",
+      "imageHint": "boutique hotel room"
+    },
+    {
+      "id": "property-3",
+      "description": "A modern twin-sharing PG bedroom with two beds, wardrobes, and study desks.",
+      "imageUrl": "/images/demo-rooms/pg-twin-room.jpg",
+      "imageHint": "twin sharing pg room"
+    },
+    {
+      "id": "property-4",
+      "description": "A modern boutique hotel twin bedroom with air conditioning and desk.",
+      "imageUrl": "/images/demo-rooms/modern-hotel-twin.jpg",
+      "imageHint": "modern hotel twin room"
+    },
+    {
+      "id": "property-5",
+      "description": "A sleek executive business hotel bedroom overlooking the city skyline.",
+      "imageUrl": "/images/demo-rooms/executive-business-hotel.jpg",
+      "imageHint": "executive business hotel room"
+    },
+    {
+      "id": "property-6",
+      "description": "A clean modern AC executive PG room with twin wooden beds and study desks.",
+      "imageUrl": "/images/demo-rooms/executive-pg-room.jpg",
+      "imageHint": "modern ac pg room"
+    },
+    {
+      "id": "property-7",
+      "description": "A sunlit furnished student studio room with bed, study corner, and kitchenette.",
+      "imageUrl": "/images/demo-rooms/modern-studio-room.jpg",
+      "imageHint": "modern studio bedroom"
+    },
+    {
+      "id": "property-8",
+      "description": "A luxury 5-star hotel king bedroom with warm wood paneling.",
+      "imageUrl": "/images/demo-rooms/luxury-hotel-room.jpg",
+      "imageHint": "luxury hotel room"
+    },
+    {
+      "id": "property-9",
+      "description": "A bright student PG hostel room with clean wooden bunk beds and lockers.",
+      "imageUrl": "/images/demo-rooms/student-pg-dorm.jpg",
+      "imageHint": "student pg dorm"
+    },
+    {
+      "id": "property-10",
+      "description": "A bright modern girls PG bedroom with twin beds, desks, and wardrobes.",
+      "imageUrl": "/images/demo-rooms/girls-pg-bedroom.jpg",
+      "imageHint": "girls pg bedroom"
+    },
+    {
+      "id": "property-11",
+      "description": "A sunlit upscale hotel suite with private balcony overlooking green trees.",
+      "imageUrl": "/images/demo-rooms/balcony-suite-room.jpg",
+      "imageHint": "balcony hotel suite"
+    },
+    {
+      "id": "property-12",
+      "description": "A refined Kolkata heritage hotel bedroom with carved teak bed and wooden shutters.",
+      "imageUrl": "/images/demo-rooms/heritage-hotel-room.jpg",
+      "imageHint": "heritage hotel room"
+    },
+    {
+      "id": "property-13",
+      "description": "A spacious modern hotel twin room with AC and window curtains.",
+      "imageUrl": "/images/demo-rooms/modern-hotel-twin.jpg",
+      "imageHint": "modern hotel room"
+    },
+    {
+      "id": "property-14",
+      "description": "A bright furnished rental studio bedroom with study desk and AC.",
+      "imageUrl": "/images/demo-rooms/modern-studio-room.jpg",
+      "imageHint": "private studio room"
+    },
+    {
+      "id": "property-15",
+      "description": "An upscale high-rise executive hotel suite with twilight skyline views.",
+      "imageUrl": "/images/demo-rooms/executive-business-hotel.jpg",
+      "imageHint": "executive hotel suite"
+    },
+    {
+      "id": "property-16",
+      "description": "A clean modern PG room with AC, wardrobes, and dual study desks.",
+      "imageUrl": "/images/demo-rooms/executive-pg-room.jpg",
+      "imageHint": "executive pg room"
+    },
+    {
+      "id": "property-17",
+      "description": "An upscale heritage boutique hotel room with carved wooden headboard.",
+      "imageUrl": "/images/demo-rooms/heritage-hotel-room.jpg",
+      "imageHint": "heritage boutique hotel"
+    },
+    {
+      "id": "property-18",
+      "description": "A sunlit balcony hotel room with oak wall paneling and plush linen.",
+      "imageUrl": "/images/demo-rooms/balcony-suite-room.jpg",
+      "imageHint": "balcony view hotel room"
+    },
+    {
+      "id": "property-19",
+      "description": "A bright modern girls PG room with pastel bedding and study lamps.",
+      "imageUrl": "/images/demo-rooms/girls-pg-bedroom.jpg",
+      "imageHint": "modern girls pg room"
+    },
+    {
+      "id": "property-20",
+      "description": "A neat twin-sharing PG room with beds, study desks, and wardrobes.",
+      "imageUrl": "/images/demo-rooms/pg-twin-room.jpg",
+      "imageHint": "furnished pg room"
+    },
+    {
+      "id": "payment-qr-code",
+      "description": "A QR code for making payments.",
+      "imageUrl": "https://images.unsplash.com/photo-1607609972246-a14762f20d3e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwYXltZW50JTIwcXIlMjBjb2RlfGVufDB8fHx8MTc3MDQxODUxNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "payment qr code"
+    }
+  ]
+}

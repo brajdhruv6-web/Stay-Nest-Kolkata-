@@ -1,0 +1,911 @@
+
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Stay Nest Kolkata application.",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique identifier for the user, matching Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The phone number of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user.",
+          "enum": [
+            "student",
+            "landlord",
+            "developer"
+          ]
+        },
+        "subscriptionPlan": {
+          "type": "string",
+          "description": "The user's active subscription plan.",
+          "enum": [
+            "Daily Pass",
+            "3 Days",
+            "1 Week Plan",
+            "Book Now Pass"
+          ]
+        },
+        "subscriptionExpires": {
+          "type": "string",
+          "description": "The expiration date of the user's subscription.",
+          "format": "date-time"
+        },
+        "bookNowExpires": {
+          "type": "string",
+          "description": "The expiration date of the user's 3-day ₹19 Book Now Pass.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the user's account, can be active or deleted.",
+          "enum": [
+            "active",
+            "deleted",
+            "frozen"
+          ]
+        },
+        "frozenUntil": {
+            "type": "string",
+            "description": "If the account is temporarily frozen, this is the date it will be automatically unfrozen.",
+            "format": "date-time"
+        },
+        "deletedUntil": {
+            "type": "string",
+            "description": "If the account is temporarily deleted/suspended, this is the date access will automatically be recovered.",
+            "format": "date-time"
+        },
+        "isTrusted": {
+          "type": "boolean",
+          "description": "Indicates if the landlord has a trusted badge."
+        },
+        "trustedExpires": {
+          "type": "string",
+          "description": "The expiration date of the trusted landlord badge.",
+          "format": "date-time"
+        },
+        "wishlist": {
+          "type": "array",
+          "description": "An array of property IDs the user has wishlisted.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lastAppVersion": {
+          "type": "string",
+          "description": "The latest app version acknowledged or installed by the user (e.g., 1.0, 2.0)."
+        },
+        "securityQuestion": {
+          "type": "string",
+          "description": "The user's chosen recovery security question label (answers are hashed server-side and never stored in plaintext)."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "role"
+      ]
+    },
+    "Room": {
+      "title": "Room",
+      "type": "object",
+      "description": "Represents a single room within a property like a Hotel or PG.",
+      "properties": {
+        "id": { "type": "string", "description": "A unique identifier for the room within the property, e.g., '101'." },
+        "type": { "type": "string", "description": "The type of room, e.g., 'Single', 'Double', 'Dormitory'." },
+        "price": { "type": "number", "description": "The price for this specific room." },
+        "amenities": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["id", "type", "price"]
+    },
+    "Property": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Property",
+      "type": "object",
+      "description": "Represents a rental property listed on the platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the property.",
+          "format": "uuid"
+        },
+        "landlordId": {
+          "type": "string",
+          "description": "Reference to the landlord's UID (User) who owns the property. (Relationship: User 1:N Property)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the property."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the property."
+        },
+        "propertyType": {
+          "type": "string",
+          "description": "The type of property (e.g., room, hotel, PG)."
+        },
+        "address": {
+          "type": "string",
+          "description": "The full address of the property."
+        },
+        "price": {
+          "type": "number",
+          "description": "The rental price of the property."
+        },
+        "amenities": {
+          "type": "array",
+          "description": "An array of amenities offered by the property.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "availableFrom": {
+          "type": "string",
+          "description": "The date from which the property is available.",
+          "format": "date-time"
+        },
+        "imageUrls": {
+          "type": "array",
+          "description": "An array of URLs pointing to property images.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gender": {
+            "type": "string",
+            "description": "Specifies if the property is for a specific gender.",
+            "enum": ["Boys", "Girls", "Co-ed"]
+        },
+        "rooms": {
+          "type": "array",
+          "description": "A list of individual rooms available in the property, applicable for Hotels and PGs.",
+          "items": {
+            "$ref": "#/backend/entities/Room"
+          }
+        },
+        "isAppChoice": {
+            "type": "boolean",
+            "description": "Indicates if this property is an 'App's Choice' special recommendation."
+        },
+        "isSponsored": {
+            "type": "boolean",
+            "description": "Indicates if this property is a sponsored listing."
+        },
+        "lat": {
+            "type": "number",
+            "description": "Latitude coordinate for distance-wise sorting."
+        },
+        "lng": {
+            "type": "number",
+            "description": "Longitude coordinate for distance-wise sorting."
+        },
+        "availabilityStatus": {
+            "type": "string",
+            "enum": ["available", "limited", "booked"],
+            "description": "Live availability status controlled by the owning landlord or developer."
+        },
+        "bookedCount": {
+            "type": "number",
+            "description": "Count of active confirmed bookings on this property."
+        },
+        "preBookedCount": {
+            "type": "number",
+            "description": "Count of active pre-bookings on this property."
+        },
+        "bookedRoomIds": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "IDs of rooms currently booked within this property."
+        }
+      },
+      "required": [
+        "id",
+        "landlordId",
+        "name",
+        "description",
+        "propertyType",
+        "address",
+        "price",
+        "amenities",
+        "availableFrom",
+        "imageUrls"
+      ]
+    },
+    "Wishlist": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Wishlist",
+      "type": "object",
+      "description": "Represents a user's wishlist of saved properties.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the wishlist.",
+          "format": "uuid"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the user's UID who owns the wishlist. (Relationship: User 1:N Wishlist)"
+        },
+        "propertyIds": {
+          "type": "array",
+          "description": "References to properties in the wishlist. (Relationship: Wishlist 1:N Property)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "propertyIds"
+      ]
+    },
+    "Developer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Developer",
+      "type": "object",
+      "description": "Represents a registered developer with access to admin features.",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "The unique username for the developer."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    "Landlord": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Landlord",
+      "type": "object",
+      "description": "Represents a registered landlord with property management access.",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "The unique username for the landlord."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    "DeveloperActivityLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Developer Activity Log",
+      "type": "object",
+      "description": "Logs successful developer login events.",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "The username of the developer who logged in."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp of the login event.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "username",
+        "timestamp"
+      ]
+    },
+    "LandlordActivityLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Landlord Activity Log",
+      "type": "object",
+      "description": "Logs successful landlord login events.",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "The username of the landlord who logged in."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp of the login event.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "username",
+        "timestamp"
+      ]
+    },
+    "UserActivityLog": {
+      "title": "User Activity Log",
+      "type": "object",
+      "description": "Logs user login events.",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who logged in."
+        },
+        "userName": {
+          "type": "string",
+          "description": "The name of the user who logged in."
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "The email of the user who logged in."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp of the login event.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "userEmail",
+        "timestamp"
+      ]
+    },
+    "SubscriptionKey": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Subscription Key",
+      "type": "object",
+      "description": "Represents a one-time use subscription key.",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The unique subscription key string."
+        },
+        "planName": {
+          "type": "string",
+          "description": "The name of the plan this key activates.",
+          "enum": ["Daily Pass", "3 Days", "1 Week Plan", "Book Now Pass"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the key was generated."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the key becomes invalid."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the key.",
+          "enum": ["active", "used", "expired"]
+        },
+        "usedByUid": {
+          "type": "string",
+          "description": "The UID of the user who redeemed the key."
+        },
+        "usedByName": {
+          "type": "string",
+          "description": "The name of the user who redeemed the key."
+        }
+      },
+      "required": ["key", "planName", "createdAt", "expiresAt", "status"]
+    },
+    "AgentVisitRequest": {
+      "title": "Agent Visit Request",
+      "type": "object",
+      "description": "Represents a request from a premium user for an agent-guided property visit.",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user making the request." },
+        "userName": { "type": "string", "description": "The name of the user." },
+        "userEmail": { "type": "string", "description": "The email of the user." },
+        "userPhoneNumber": { "type": "string", "description": "The phone number of the user." },
+        "propertyId": { "type": "string", "description": "The ID of the property to visit." },
+        "propertyTitle": { "type": "string", "description": "The title of the property." },
+        "propertyLocation": { "type": "string", "description": "The location of the property." },
+        "landlordId": { "type": "string", "description": "The UID of the landlord who owns the property." },
+        "requestTimestamp": { "type": "string", "format": "date-time", "description": "Timestamp when the request was made." },
+        "status": { "type": "string", "enum": ["pending", "contacted", "completed", "cancelled"], "description": "The status of the visit request." },
+        "selectedRoom": {
+            "type": "object",
+            "description": "Details about the specific room selected, if any.",
+            "properties": {
+                "id": { "type": "string" },
+                "type": { "type": "string" }
+            }
+        }
+      },
+      "required": ["userId", "userName", "userEmail", "userPhoneNumber", "propertyId", "propertyTitle", "landlordId", "requestTimestamp", "status"]
+    },
+    "AppBranding": {
+      "title": "App Branding Settings",
+      "type": "object",
+      "description": "Real-time global branding configuration such as CEO names displayed in the header.",
+      "properties": {
+        "ceoNames": { "type": "string", "description": "Display string for the CEO names shown in the header." },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["ceoNames"]
+    },
+    "PropertyBooking": {
+      "title": "Property Booking",
+      "type": "object",
+      "description": "Represents a direct property booking created by a user with Book Now access.",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string", "format": "email" },
+        "userPhoneNumber": { "type": "string" },
+        "propertyId": { "type": "string" },
+        "propertyTitle": { "type": "string" },
+        "propertyLocation": { "type": "string" },
+        "propertyPrice": { "type": "number" },
+        "landlordId": { "type": "string" },
+        "checkInDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "bookingType": { "type": "string", "enum": ["book_now", "pre_book"] },
+        "status": { "type": "string", "enum": ["confirmed", "pending", "pre_booked", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userEmail", "propertyId", "propertyTitle", "landlordId", "checkInDate", "status", "createdAt"]
+    },
+    "AppReleaseConfig": {
+      "title": "App Release & Download Config",
+      "type": "object",
+      "description": "Developer-editable app version, download/share buttons, APK/IPA package metadata, and update prompt configuration.",
+      "properties": {
+        "latestVersion": { "type": "string" },
+        "minSupportedVersion": { "type": "string" },
+        "forceUpdate": { "type": "boolean" },
+        "releaseNotes": { "type": "string" },
+        "androidDownloadText": { "type": "string" },
+        "androidDownloadUrl": { "type": "string" },
+        "iosDownloadText": { "type": "string" },
+        "iosDownloadUrl": { "type": "string" },
+        "shareButtonText": { "type": "string" },
+        "shareUrl": { "type": "string" },
+        "shareMessage": { "type": "string" },
+        "updateModalTitle": { "type": "string" },
+        "updateButtonText": { "type": "string" },
+        "updateButtonUrl": { "type": "string" }
+      },
+      "required": ["latestVersion"]
+    },
+    "AppPackageChunk": {
+      "title": "App Package Chunk",
+      "type": "object",
+      "description": "Binary base64 chunk of an APK or IPA installer uploaded by a developer.",
+      "properties": {
+        "packageId": { "type": "string" },
+        "index": { "type": "number" },
+        "totalChunks": { "type": "number" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "data": { "type": "string" }
+      },
+      "required": ["packageId", "index", "totalChunks", "data"]
+    },
+    "PrelaunchAdConfig": {
+      "title": "Pre-Launch Video Ad Config",
+      "type": "object",
+      "description": "Developer-managed pre-launch video ad configuration stored at app_settings/ad_config.",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "sourceType": { "type": "string", "enum": ["url", "upload"] },
+        "videoUrl": { "type": "string" },
+        "adLink": { "type": "string" },
+        "brandName": { "type": "string" },
+        "headline": { "type": "string" },
+        "ctaText": { "type": "string" },
+        "skipAfterSeconds": { "type": "number" },
+        "frequency": { "type": "string", "enum": ["session", "always"] }
+      },
+      "required": ["enabled", "sourceType"]
+    },
+    "AdVideoChunk": {
+      "title": "Ad Video Chunk",
+      "type": "object",
+      "description": "Binary base64 chunk of a pre-launch ad video uploaded directly from a developer device.",
+      "properties": {
+        "videoId": { "type": "string" },
+        "index": { "type": "number" },
+        "totalChunks": { "type": "number" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "data": { "type": "string" }
+      },
+      "required": ["videoId", "index", "totalChunks", "data"]
+    },
+    "CommunityMember": {
+      "title": "Community Member",
+      "type": "object",
+      "description": "Represents a user who joined the Stay Nest Kolkata community to receive real-time Gmail and optional SMS notifications.",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the community subscriber." },
+        "email": { "type": "string", "format": "email", "description": "Real Gmail or email address of the subscriber." },
+        "phoneNumber": { "type": "string", "description": "Optional verified E.164 mobile number for SMS alerts." },
+        "subscribed": { "type": "boolean", "description": "Whether the member is actively subscribed." },
+        "userId": { "type": "string", "description": "Optional Firebase Auth UID if signed in when joining." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subscribed", "createdAt"]
+    },
+    "SmsNotificationLog": {
+      "title": "SMS Notification Log",
+      "type": "object",
+      "description": "Developer-only audit record of real-time SMS broadcasts sent to verified mobile numbers.",
+      "properties": {
+        "message": { "type": "string" },
+        "recipientCount": { "type": "number" },
+        "delivered": { "type": "number" },
+        "failed": { "type": "number" },
+        "provider": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["message", "recipientCount", "delivered", "failed", "provider", "createdAt"]
+    },
+    "EmailNotificationQueueItem": {
+      "title": "Email Notification Queue Item",
+      "type": "object",
+      "description": "Pending or dispatched automatic Gmail notification event (welcome, new listing, subscription expiry).",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["community_welcome", "new_listing", "subscription_expiring", "subscription_expired"]
+        },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "sent", "skipped_no_recipients"] },
+        "targetEmail": { "type": "string", "format": "email" },
+        "targetName": { "type": "string" },
+        "propertyId": { "type": "string" },
+        "actionUrl": { "type": "string" },
+        "deliveredCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "sentAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "subject", "message", "status", "createdAt"]
+    },
+    "PaymentScannerConfig": {
+      "title": "Payment Scanner Config",
+      "type": "object",
+      "description": "Developer-managed UPI QR payment scanner image and instructions stored at app_settings/payment_config.",
+      "properties": {
+        "scannerImageDataUrl": { "type": "string", "maxLength": 500000 },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "merchantName": { "type": "string", "maxLength": 80 },
+        "instructions": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["scannerImageDataUrl"]
+    },
+    "SubscriptionPurchaseRequest": {
+      "title": "Subscription Purchase Request",
+      "type": "object",
+      "description": "User-submitted UPI payment receipt screenshot and details awaiting developer verification and fulfillment.",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "userEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "planName": { "type": "string", "enum": ["Book Now Pass", "Daily Pass", "3 Days", "1 Week Plan"] },
+        "amountInr": { "type": "number" },
+        "durationDays": { "type": "number" },
+        "receiptImageDataUrl": { "type": "string", "maxLength": 500000 },
+        "transactionNote": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "fulfilled"] },
+        "generatedKey": { "type": "string", "maxLength": 64 },
+        "keySentToAccount": { "type": "boolean" },
+        "keySentToEmail": { "type": "boolean" },
+        "activatedDirectly": { "type": "boolean" },
+        "processedBy": { "type": "string" },
+        "processedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userEmail", "planName", "amountInr", "durationDays", "receiptImageDataUrl", "status", "createdAt"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous",
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user data. Uses path-based ownership for private user data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/properties/{propertyId}",
+        "definition": {
+          "entityName": "Property",
+          "schema": {
+            "$ref": "#/backend/entities/Property"
+          },
+          "description": "Stores property data. Includes denormalized 'landlordId' for authorization independence.",
+          "params": [
+            {
+              "name": "propertyId",
+              "description": "The unique identifier for the property."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/wishlists/{wishlistId}",
+        "definition": {
+          "entityName": "Wishlist",
+          "schema": {
+            "$ref": "#/backend/entities/Wishlist"
+          },
+          "description": "Stores wishlists for each user. Uses path-based ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "wishlistId",
+              "description": "The unique identifier for the wishlist."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/developers/{developerId}",
+        "definition": {
+          "entityName": "Developer",
+          "schema": {
+            "$ref": "#/backend/entities/Developer"
+          },
+          "description": "Stores a list of registered developer usernames for login verification.",
+          "params": [
+            {
+              "name": "developerId",
+              "description": "The unique identifier for the developer document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/landlords/{landlordId}",
+        "definition": {
+          "entityName": "Landlord",
+          "schema": {
+            "$ref": "#/backend/entities/Landlord"
+          },
+          "description": "Stores a list of registered landlord usernames for login verification.",
+          "params": [
+            {
+              "name": "landlordId",
+              "description": "The unique identifier for the landlord document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/developer_activity_logs/{logId}",
+        "definition": {
+          "entityName": "DeveloperActivityLog",
+          "schema": {
+            "$ref": "#/backend/entities/DeveloperActivityLog"
+          },
+          "description": "Stores a log of each successful developer login.",
+          "params": [
+            {
+              "name": "logId",
+              "description": "The unique identifier for the log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/landlord_activity_logs/{logId}",
+        "definition": {
+          "entityName": "LandlordActivityLog",
+          "schema": {
+            "$ref": "#/backend/entities/LandlordActivityLog"
+          },
+          "description": "Stores a log of each successful landlord login.",
+          "params": [
+            {
+              "name": "logId",
+              "description": "The unique identifier for the log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/user_activity_logs/{logId}",
+        "definition": {
+          "entityName": "UserActivityLog",
+          "schema": {
+            "$ref": "#/backend/entities/UserActivityLog"
+          },
+          "description": "Stores a log of each successful user login.",
+          "params": [
+            {
+              "name": "logId",
+              "description": "The unique identifier for the log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/subscription_keys/{keyId}",
+        "definition": {
+          "entityName": "SubscriptionKey",
+          "schema": {
+            "$ref": "#/backend/entities/SubscriptionKey"
+          },
+          "description": "Stores generated one-time use subscription keys.",
+          "params": [
+            {
+              "name": "keyId",
+              "description": "The unique identifier for the subscription key document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/agent_visit_requests/{requestId}",
+        "definition": {
+          "entityName": "AgentVisitRequest",
+          "schema": {
+            "$ref": "#/backend/entities/AgentVisitRequest"
+          },
+          "description": "Stores requests from premium users for an agent-guided property visit.",
+          "params": [
+            {
+              "name": "requestId",
+              "description": "The unique identifier for the agent visit request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/app_settings/{settingId}",
+        "definition": {
+          "entityName": "AppBranding",
+          "schema": {
+            "$ref": "#/backend/entities/AppBranding"
+          },
+          "description": "Stores real-time global app settings including editable CEO names.",
+          "params": [
+            {
+              "name": "settingId",
+              "description": "Setting document ID, e.g., branding."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/bookings/{bookingId}",
+        "definition": {
+          "entityName": "PropertyBooking",
+          "schema": {
+            "$ref": "#/backend/entities/PropertyBooking"
+          },
+          "description": "Stores direct Book Now property reservations made by eligible users.",
+          "params": [
+            {
+              "name": "bookingId",
+              "description": "The unique identifier for the booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/app_package_chunks/{chunkId}",
+        "definition": {
+          "entityName": "AppPackageChunk",
+          "schema": {
+            "$ref": "#/backend/entities/AppPackageChunk"
+          },
+          "description": "Stores chunked APK and IPA package files uploaded by developers for direct download and install/update.",
+          "params": [
+            {
+              "name": "chunkId",
+              "description": "Unique chunk identifier ({packageId}_chunk_{index})."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/ad_video_chunks/{chunkId}",
+        "definition": {
+          "entityName": "AdVideoChunk",
+          "schema": {
+            "$ref": "#/backend/entities/AdVideoChunk"
+          },
+          "description": "Stores chunked pre-launch ad video files uploaded by developers from their device.",
+          "params": [
+            {
+              "name": "chunkId",
+              "description": "Unique chunk identifier ({videoId}_chunk_{index})."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/community_members/{memberId}",
+        "definition": {
+          "entityName": "CommunityMember",
+          "schema": {
+            "$ref": "#/backend/entities/CommunityMember"
+          },
+          "description": "Stores community subscribers (Name and Email) for real-time Gmail notifications. Restricted to developer read/list for PII protection.",
+          "params": [
+            {
+              "name": "memberId",
+              "description": "Auto-generated community subscriber document ID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/email_notification_queue/{queueId}",
+        "definition": {
+          "entityName": "EmailNotificationQueueItem",
+          "schema": {
+            "$ref": "#/backend/entities/EmailNotificationQueueItem"
+          },
+          "description": "Stores automatic Gmail notification events awaiting developer Gmail dispatch when server SMTP is not configured.",
+          "params": [
+            {
+              "name": "queueId",
+              "description": "Auto-generated email queue document ID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/subscription_purchase_requests/{requestId}",
+        "definition": {
+          "entityName": "SubscriptionPurchaseRequest",
+          "schema": {
+            "$ref": "#/backend/entities/SubscriptionPurchaseRequest"
+          },
+          "description": "Stores user UPI payment receipt submissions for subscription plans. Buyers can create and view only their own requests; developers can view all receipts and fulfill via key or direct activation.",
+          "params": [
+            {
+              "name": "requestId",
+              "description": "Auto-generated subscription purchase request document ID."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed for authorization independence, clarity, and scalability. The booking system has been removed in favor of a simpler agent/landlord contact flow. User data is in `/users/{userId}` for path-based ownership. Properties are in a flat `/properties/{propertyId}` collection with denormalized `landlordId` for efficient and secure queries. Agent visit requests are in `/agent_visit_requests` and include a denormalized `landlordId` to allow both developers and relevant landlords to view them. A global `/announcements` collection has been added for developer-to-user messaging, which is simpler and more scalable than user-specific notification subcollections. This design avoids `get()` calls in security rules where possible, simplifying logic and enhancing performance."
+  }
+}

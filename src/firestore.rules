@@ -1,0 +1,484 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================================================
+    // Helper Functions
+    // =====================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isDeveloper() {
+      return isSignedIn() && (
+        request.auth.uid == 'KrEL0ZOJB4Q23UG2mrznbvO8y1i1' ||
+        request.auth.token.email == 'developer@staynestkolkata.app' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'developer') ||
+        (request.auth.token.email == 'brajdhruv6@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isLandlord() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'landlord';
+    }
+
+    function isLandlordProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.role == 'landlord';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function documentExists() {
+      return resource != null;
+    }
+
+    function isCreatingOwnUserDoc(userId) {
+      return request.resource.data.uid == userId &&
+        request.resource.data.role in ['student', 'landlord'];
+    }
+
+    function isCreatingOwnWishlist(userId) {
+      return request.resource.data.userId == userId;
+    }
+
+    function isWishlistUserIdImmutable() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+    function isCreatingPropertyForSelf() {
+      return request.resource.data.landlordId == request.auth.uid;
+    }
+
+    function isLandlordIdImmutable() {
+      return request.resource.data.landlordId == resource.data.landlordId;
+    }
+
+    function isAutoUnfreeze(incoming, existing, changed) {
+      return changed.size() == 2 &&
+        changed.hasAll(['status', 'frozenUntil']) &&
+        incoming.status == 'active' &&
+        !('frozenUntil' in incoming) &&
+        existing.status == 'frozen' &&
+        existing.frozenUntil < request.time;
+    }
+
+    function isUpdateByOwnerAllowed() {
+      let incoming = request.resource.data;
+      let existing = resource.data;
+      let changed = incoming.diff(existing).affectedKeys();
+      let uidImmutable = !('uid' in incoming) || incoming.uid == existing.uid;
+      let roleImmutable = !('role' in incoming) || incoming.role == existing.role;
+      let allowedUserKeys = [
+        'name',
+        'phoneNumber',
+        'wishlist',
+        'subscriptionPlan',
+        'subscriptionExpires',
+        'bookNowExpires',
+        'lastCheckedMessages',
+        'lastAppVersion'
+      ];
+      return uidImmutable && roleImmutable && (
+        isAutoUnfreeze(incoming, existing, changed) ||
+        changed.hasOnly(allowedUserKeys)
+      );
+    }
+
+    // =====================================================================
+    // Collection Rules
+    // =====================================================================
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isDeveloper() || isLandlordProfile(userId);
+      allow list: if isDeveloper();
+      allow create: if (isOwner(userId) && isCreatingOwnUserDoc(userId)) || isDeveloper();
+      allow update: if (isDeveloper() || (isOwner(userId) && isUpdateByOwnerAllowed())) && documentExists();
+      allow delete: if (isOwner(userId) || isDeveloper()) && documentExists();
+
+      match /wishlists/{wishlistId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isCreatingOwnWishlist(userId);
+        allow update: if isOwner(userId) && documentExists() && isWishlistUserIdImmutable();
+        allow delete: if isOwner(userId) && documentExists();
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) || isDeveloper();
+        allow list: if isOwner(userId) || isDeveloper();
+        allow create: if isOwner(userId) || isDeveloper();
+        allow update: if (isOwner(userId) || isDeveloper()) && documentExists();
+        allow delete: if (isOwner(userId) || isDeveloper()) && documentExists();
+      }
+    }
+
+    match /app_settings/{settingId} {
+      allow get, list: if true;
+      allow create, update, delete: if isDeveloper();
+    }
+
+    match /app_package_chunks/{chunkId} {
+      allow get, list: if true;
+      allow create, update: if isDeveloper() &&
+        request.resource.data.packageId is string &&
+        request.resource.data.index is number &&
+        request.resource.data.data is string;
+      allow delete: if isDeveloper();
+    }
+
+    match /ad_video_chunks/{chunkId} {
+      allow get: if true;
+      allow list: if isDeveloper();
+      allow create, update: if isDeveloper() &&
+        request.resource.data.videoId is string &&
+        request.resource.data.index is number &&
+        request.resource.data.totalChunks is number &&
+        request.resource.data.data is string;
+      allow delete: if isDeveloper();
+    }
+
+    match /settings/{settingId} {
+      allow get, list: if true;
+      allow create, update, delete: if isDeveloper();
+    }
+
+    match /announcements/{announcementId} {
+      allow get, list: if true;
+      allow create: if isDeveloper() || (
+        isLandlord() &&
+        request.resource.data.keys().hasAll(['title', 'message', 'type', 'propertyId', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['title', 'message', 'type', 'propertyId', 'actionUrl', 'createdAt']) &&
+        request.resource.data.type == 'new_listing' &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() >= 1 &&
+        request.resource.data.title.size() <= 160 &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() >= 1 &&
+        request.resource.data.message.size() <= 1500 &&
+        request.resource.data.propertyId is string &&
+        request.resource.data.createdAt == request.time
+      );
+      allow update, delete: if isDeveloper();
+    }
+
+    match /bookings/{bookingId} {
+      function isBookingPropertyOwner(propId) {
+        return !exists(/databases/$(database)/documents/properties/$(propId)) ||
+          get(/databases/$(database)/documents/properties/$(propId)).data.landlordId == request.auth.uid;
+      }
+
+      function matchesPropertyLandlord(propId, claimedLandlordId) {
+        return !exists(/databases/$(database)/documents/properties/$(propId)) ||
+          get(/databases/$(database)/documents/properties/$(propId)).data.landlordId == claimedLandlordId;
+      }
+
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.propertyId is string &&
+        request.resource.data.propertyTitle is string &&
+        request.resource.data.landlordId is string &&
+        matchesPropertyLandlord(request.resource.data.propertyId, request.resource.data.landlordId) &&
+        request.resource.data.status in ['confirmed', 'pending', 'pre_booked'] &&
+        (!('bookingType' in request.resource.data) || request.resource.data.bookingType in ['book_now', 'pre_book']);
+
+      allow get: if isDeveloper() ||
+        (isSignedIn() && resource.data.userId == request.auth.uid) ||
+        (isLandlord() && resource.data.landlordId == request.auth.uid && isBookingPropertyOwner(resource.data.propertyId));
+
+      allow list: if isDeveloper() ||
+        (isSignedIn() && resource.data.userId == request.auth.uid) ||
+        (isLandlord() && resource.data.landlordId == request.auth.uid);
+
+      allow update: if documentExists() && (
+        isDeveloper() ||
+        (
+          (
+            (isSignedIn() && resource.data.userId == request.auth.uid) ||
+            (isLandlord() && resource.data.landlordId == request.auth.uid && isBookingPropertyOwner(resource.data.propertyId))
+          ) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+          request.resource.data.status in ['confirmed', 'pending', 'pre_booked', 'cancelled']
+        )
+      );
+
+      allow delete: if isDeveloper();
+    }
+
+    match /properties/{propertyId} {
+      function isBookingCounterUpdate() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return isSignedIn() &&
+          changed.hasOnly(['bookedCount', 'preBookedCount', 'bookedRoomIds']) &&
+          (!('bookedCount' in request.resource.data) || (request.resource.data.bookedCount is number && request.resource.data.bookedCount >= 0 && request.resource.data.bookedCount <= 10000)) &&
+          (!('preBookedCount' in request.resource.data) || (request.resource.data.preBookedCount is number && request.resource.data.preBookedCount >= 0 && request.resource.data.preBookedCount <= 10000)) &&
+          (!('bookedRoomIds' in request.resource.data) || (request.resource.data.bookedRoomIds is list && request.resource.data.bookedRoomIds.size() <= 200));
+      }
+
+      allow get: if true;
+      allow list: if true;
+      allow create: if (isLandlord() || isDeveloper()) && (isDeveloper() || isCreatingPropertyForSelf());
+      allow update: if documentExists() && isLandlordIdImmutable() && (
+        isDeveloper() ||
+        (isLandlord() && isOwner(resource.data.landlordId)) ||
+        isBookingCounterUpdate()
+      );
+      allow delete: if documentExists() && (isDeveloper() || (isLandlord() && isOwner(resource.data.landlordId)));
+    }
+
+    match /developers/{developerId} {
+      allow read: if true;
+      allow write: if isDeveloper();
+    }
+
+    match /landlords/{landlordId} {
+      allow create: if isDeveloper() || (isLandlord() && request.resource.data.username is string);
+      allow read: if true;
+      allow update, delete: if isDeveloper();
+    }
+
+    match /developer_activity_logs/{logId} {
+      allow create: if isDeveloper();
+      allow read, list: if isDeveloper();
+    }
+
+    match /landlord_activity_logs/{logId} {
+      allow create: if isLandlord() || isDeveloper();
+      allow read, list: if isDeveloper();
+    }
+
+    match /user_activity_logs/{logId} {
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.userId;
+      allow read, list: if isDeveloper();
+    }
+
+    match /subscription_keys/{keyId} {
+      allow get: if isSignedIn();
+      allow list: if isDeveloper();
+      allow create, delete: if isDeveloper();
+
+      function isRedeemingKey(userId) {
+        let incoming = request.resource.data;
+        let existing = resource.data;
+        let onlyAllowedFieldsChanged = incoming.diff(existing).affectedKeys().hasOnly(['status', 'usedByUid', 'usedByName']);
+
+        return isSignedIn() &&
+               documentExists() &&
+               existing.status == 'active' &&
+               incoming.status == 'used' &&
+               request.time < existing.expiresAt &&
+               incoming.usedByUid == userId &&
+               onlyAllowedFieldsChanged;
+      }
+
+      allow update: if isDeveloper() || isRedeemingKey(request.auth.uid);
+    }
+
+    match /tester_keys/{keyId} {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if isDeveloper();
+    }
+
+    match /agent_visit_requests/{requestId} {
+      function isRequestOwner() {
+        return isOwner(resource.data.userId);
+      }
+      function isCreatingOwnRequest() {
+        return isOwner(request.resource.data.userId);
+      }
+
+      allow create: if isDeveloper() || (isSignedIn() && isCreatingOwnRequest());
+      allow get: if isDeveloper() || isRequestOwner();
+      allow list: if isDeveloper();
+      allow update, delete: if isDeveloper();
+    }
+
+    match /community_members/{memberId} {
+      function isValidCommunityMember() {
+        let data = request.resource.data;
+        return data.keys().hasAll(['name', 'email', 'subscribed', 'createdAt']) &&
+          data.keys().hasOnly(['name', 'email', 'phoneNumber', 'subscribed', 'createdAt', 'userId']) &&
+          data.name is string &&
+          data.name.size() >= 1 &&
+          data.name.size() <= 100 &&
+          data.email is string &&
+          data.email.size() >= 5 &&
+          data.email.size() <= 160 &&
+          data.email.matches('^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$') &&
+          (!('phoneNumber' in data) || (
+            data.phoneNumber is string &&
+            data.phoneNumber.size() >= 10 &&
+            data.phoneNumber.size() <= 16 &&
+            data.phoneNumber.matches('^\\+?[0-9]{10,15}$')
+          )) &&
+          data.subscribed == true &&
+          data.createdAt == request.time &&
+          (!('userId' in data) || (isSignedIn() && data.userId == request.auth.uid));
+      }
+
+      allow get, list: if isDeveloper();
+      allow create: if isValidCommunityMember();
+      allow update, delete: if isDeveloper();
+    }
+
+    match /sms_notification_logs/{logId} {
+      allow get, list, create, delete: if isDeveloper();
+      allow update: if false;
+    }
+
+    match /email_notification_queue/{queueId} {
+      function isValidEmailQueueItem() {
+        let data = request.resource.data;
+        let validBase = data.keys().hasAll(['type', 'subject', 'message', 'status', 'createdAt']) &&
+          data.keys().hasOnly([
+            'type',
+            'subject',
+            'message',
+            'status',
+            'createdAt',
+            'targetEmail',
+            'targetName',
+            'propertyId',
+            'actionUrl'
+          ]) &&
+          data.status == 'pending' &&
+          data.createdAt == request.time &&
+          data.subject is string &&
+          data.subject.size() >= 1 &&
+          data.subject.size() <= 200 &&
+          data.message is string &&
+          data.message.size() >= 1 &&
+          data.message.size() <= 2000 &&
+          (!('targetEmail' in data) || (
+            data.targetEmail is string &&
+            data.targetEmail.size() >= 5 &&
+            data.targetEmail.size() <= 160 &&
+            data.targetEmail.matches('^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$')
+          )) &&
+          (!('targetName' in data) || (data.targetName is string && data.targetName.size() <= 100)) &&
+          (!('propertyId' in data) || (data.propertyId is string && data.propertyId.size() <= 120)) &&
+          (!('actionUrl' in data) || (data.actionUrl is string && data.actionUrl.size() <= 300));
+
+        return validBase && (
+          (data.type == 'community_welcome' && ('targetEmail' in data)) ||
+          (data.type == 'new_listing' && (isLandlord() || isDeveloper())) ||
+          (data.type in ['subscription_expiring', 'subscription_expired'] && isSignedIn() && ('targetEmail' in data))
+        );
+      }
+
+      allow get, list, update, delete: if isDeveloper();
+      allow create: if isValidEmailQueueItem();
+    }
+
+    match /subscription_purchase_requests/{requestId} {
+      function isValidDocId(id) {
+        return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      }
+
+      function isValidPlanTuple(data) {
+        return (data.planName == 'Book Now Pass' && data.amountInr == 19 && data.durationDays == 3) ||
+          (data.planName == 'Daily Pass' && data.amountInr == 19 && data.durationDays == 1) ||
+          (data.planName == '3 Days' && data.amountInr == 39 && data.durationDays == 3) ||
+          (data.planName == '1 Week Plan' && data.amountInr == 49 && data.durationDays == 7);
+      }
+
+      function isValidPurchaseRequestCreate() {
+        let data = request.resource.data;
+        return data.keys().hasAll([
+            'userId',
+            'userName',
+            'userEmail',
+            'planName',
+            'amountInr',
+            'durationDays',
+            'receiptImageDataUrl',
+            'status',
+            'generatedKey',
+            'keySentToAccount',
+            'keySentToEmail',
+            'activatedDirectly',
+            'processedBy',
+            'processedAt',
+            'createdAt'
+          ]) &&
+          data.keys().hasOnly([
+            'userId',
+            'userName',
+            'userEmail',
+            'planName',
+            'amountInr',
+            'durationDays',
+            'receiptImageDataUrl',
+            'transactionNote',
+            'status',
+            'generatedKey',
+            'keySentToAccount',
+            'keySentToEmail',
+            'activatedDirectly',
+            'processedBy',
+            'processedAt',
+            'createdAt'
+          ]) &&
+          data.userId == request.auth.uid &&
+          data.userName is string &&
+          data.userName.size() >= 2 &&
+          data.userName.size() <= 100 &&
+          data.userEmail is string &&
+          data.userEmail.size() >= 5 &&
+          data.userEmail.size() <= 160 &&
+          data.userEmail.matches('^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$') &&
+          isValidPlanTuple(data) &&
+          data.receiptImageDataUrl is string &&
+          data.receiptImageDataUrl.size() >= 30 &&
+          data.receiptImageDataUrl.size() <= 500000 &&
+          data.receiptImageDataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,.*') &&
+          (!('transactionNote' in data) || (data.transactionNote is string && data.transactionNote.size() <= 120)) &&
+          data.status == 'pending' &&
+          data.generatedKey == null &&
+          data.keySentToAccount == false &&
+          data.keySentToEmail == false &&
+          data.activatedDirectly == false &&
+          data.processedBy == null &&
+          data.processedAt == null &&
+          data.createdAt == request.time;
+      }
+
+      function isValidPurchaseRequestDevUpdate() {
+        let incoming = request.resource.data;
+        let existing = resource.data;
+        let changed = incoming.diff(existing).affectedKeys();
+        return incoming.userId == existing.userId &&
+          incoming.createdAt == existing.createdAt &&
+          changed.hasOnly([
+            'status',
+            'generatedKey',
+            'keySentToAccount',
+            'keySentToEmail',
+            'activatedDirectly',
+            'processedBy',
+            'processedAt'
+          ]) &&
+          incoming.status in ['pending', 'fulfilled'] &&
+          (incoming.generatedKey == null || (incoming.generatedKey is string && incoming.generatedKey.size() <= 64)) &&
+          incoming.keySentToAccount is bool &&
+          incoming.keySentToEmail is bool &&
+          incoming.activatedDirectly is bool;
+      }
+
+      allow get: if isValidDocId(requestId) && (
+        isDeveloper() ||
+        (isSignedIn() && resource.data.userId == request.auth.uid)
+      );
+      allow list: if isDeveloper() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidDocId(requestId) && isValidPurchaseRequestCreate();
+      allow update: if isDeveloper() && isValidDocId(requestId) && documentExists() && isValidPurchaseRequestDevUpdate();
+      allow delete: if isDeveloper() && isValidDocId(requestId) && documentExists();
+    }
+  }
+}
